@@ -169,8 +169,9 @@ jobs:
           DOCKER_TOKEN: ${{ secrets.DOCKER_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
-          echo "$DOCKER_TOKEN" | docker login registry-1.docker.io -u "$DOCKER_USER" --password-stdin
           echo "$DOCKER_TOKEN" | helm registry login registry-1.docker.io -u "$DOCKER_USER" --password-stdin
+          echo "$DOCKER_TOKEN" | docker login docker.io -u "$DOCKER_USER" --password-stdin
+          echo "$DOCKER_TOKEN" | docker login registry-1.docker.io -u "$DOCKER_USER" --password-stdin
 
       - name: show variables
         id: show_build_variables
@@ -295,8 +296,9 @@ jobs:
           DOCKER_TOKEN: ${{ secrets.DOCKER_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
-          echo "$DOCKER_TOKEN" | docker login registry-1.docker.io -u "$DOCKER_USER" --password-stdin
           echo "$DOCKER_TOKEN" | helm registry login registry-1.docker.io -u "$DOCKER_USER" --password-stdin
+          echo "$DOCKER_TOKEN" | docker login docker.io -u "$DOCKER_USER" --password-stdin
+          echo "$DOCKER_TOKEN" | docker login registry-1.docker.io -u "$DOCKER_USER" --password-stdin
 
       - name: Run Maven Build
         env:
