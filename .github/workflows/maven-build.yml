@@ -175,6 +175,15 @@ jobs:
           echo "### ALLMYVARS: $ALLMYVARS"
           echo "### ALLMYOUTPUT: $ALLMYOUTPUT"
 
+      - name: Cache Helm chart dependencies
+        id: helm-deps-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            target/helm-charts/charts
+            target/helm-charts/Chart.lock
+          key: helm-deps-${{ runner.os }}-${{ hashFiles('pom.xml', 'helm-charts/**/*') }}
+
       - name: Run Maven Build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -204,11 +213,16 @@ jobs:
             echo "::notice:: ### Build of Feature Branch ${BRANCH_NAME}. Version: $BRANCH_MVN_VERSION"
             mvn -B versions:set -e -DnewVersion="$BRANCH_MVN_VERSION"
           fi
+          SKIP_HELM_DEPS=false
+          if [[ "${{ steps.helm-deps-cache.outputs.cache-hit }}" == "true" ]] && [[ -f target/helm-charts/Chart.lock ]] && ls target/helm-charts/charts/*.tgz >/dev/null 2>&1; then
+            SKIP_HELM_DEPS=true
+            echo "::notice::Using cached Helm chart dependencies (skipping helm dependency build)"
+          fi
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
             echo "::notice:: ### Pull Request: running mvn verify (no deploy/publish)"
-            mvn -B -e verify -s $GITHUB_WORKSPACE/settings.xml
+            mvn -B -e verify -s $GITHUB_WORKSPACE/settings.xml -Dskip.helm.dependencies="${SKIP_HELM_DEPS}"
           else
-            mvn -B -e deploy -s $GITHUB_WORKSPACE/settings.xml
+            mvn -B -e deploy -s $GITHUB_WORKSPACE/settings.xml -Dskip.helm.dependencies="${SKIP_HELM_DEPS}"
           fi
 
       - name: Upload Test Reports
