@@ -70,6 +70,12 @@ jobs:
           echo "$DOCKER_TOKEN" | docker login docker.io -u "$DOCKER_USER" --password-stdin
           echo "$DOCKER_TOKEN" | docker login registry-1.docker.io -u "$DOCKER_USER" --password-stdin
 
+      - name: Cache Helm chart
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: helm-chart-cache
+          key: helm-chart-${{ runner.os }}-${{ inputs.application-name }}-${{ inputs.helm-chart-version }}
+
       - name: Create k8s Kind Cluster
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
 
@@ -79,9 +85,16 @@ jobs:
           DOCKER_USER: ${{ vars.DOCKER_USER }}
           APPLICATION_NAME: ${{ inputs.application-name }}
         run: |
-          echo "Pulling Helm Chart Version: $HELM_CHART_VERSION from oci://registry-1.docker.io/$DOCKER_USER/$APPLICATION_NAME-chart"
-          helm pull oci://registry-1.docker.io/$DOCKER_USER/$APPLICATION_NAME-chart --version "$HELM_CHART_VERSION"
-          tar -xvf $APPLICATION_NAME-*.tgz  
+          CACHE_DIR="helm-chart-cache"
+          CHART_ARCHIVE="${APPLICATION_NAME}-chart-${HELM_CHART_VERSION}.tgz"
+          mkdir -p "$CACHE_DIR"
+          if [[ -f "$CACHE_DIR/$CHART_ARCHIVE" ]]; then
+            echo "::notice::Using cached Helm chart: $CACHE_DIR/$CHART_ARCHIVE"
+          else
+            echo "Pulling Helm Chart Version: $HELM_CHART_VERSION from oci://registry-1.docker.io/$DOCKER_USER/$APPLICATION_NAME-chart"
+            helm pull "oci://registry-1.docker.io/$DOCKER_USER/$APPLICATION_NAME-chart" --version "$HELM_CHART_VERSION" --destination "$CACHE_DIR"
+          fi
+          tar -xvf "$CACHE_DIR/$CHART_ARCHIVE"
 
       - name: Deploy application with Helm
         env:
