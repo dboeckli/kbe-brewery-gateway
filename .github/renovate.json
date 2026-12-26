@@ -53,7 +53,10 @@
     },
     "packageRules": [
         {
-            "description": "Ignore Maven APIs/SPIs",
+            "description": "Ignore Maven APIs/SPIs in pom.xml",
+            "matchManagers": [
+                "maven"
+            ],
             "matchDatasources": [
                 "maven"
             ],
